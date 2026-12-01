@@ -31,7 +31,7 @@ telco-churn-project/
 │   ├── 07_views_for_powerbi.sql
 │   └── outputs/              Tested query results
 ├── powerbi/
-│   ├── POWERBI_GUIDE.md      Step-by-step dashboard build
+│   ├── dashboard.pbix        Dashboard 
 │   ├── dax_measures.dax      All DAX measures
 │   ├── theme.json            Colour theme
 │   └── screenshots/          Save dashboard screenshots here
