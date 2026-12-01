@@ -1,0 +1,83 @@
+// ---------- Customer KPIs ----------
+Total Customers = COUNTROWS ( vw_customer_360 )
+
+Churned Customers =
+CALCULATE ( [Total Customers], vw_customer_360[churn_flag] = 1 )
+
+Active Customers = [Total Customers] - [Churned Customers]
+
+Churn Rate % = DIVIDE ( [Churned Customers], [Total Customers] )
+
+Retention Rate % = 1 - [Churn Rate %]
+
+Avg Tenure (Months) = AVERAGE ( vw_customer_360[tenure_months] )
+
+Avg Tenure Churned =
+CALCULATE ( AVERAGE ( vw_customer_360[tenure_months] ), vw_customer_360[churn_flag] = 1 )
+
+Avg Tenure Retained =
+CALCULATE ( AVERAGE ( vw_customer_360[tenure_months] ), vw_customer_360[churn_flag] = 0 )
+
+// ---------- Revenue KPIs ----------
+Total MRR = SUM ( vw_customer_360[monthly_charges] )
+
+MRR Lost = SUM ( vw_customer_360[monthly_revenue_lost] )
+
+MRR Retained = [Total MRR] - [MRR Lost]
+
+% MRR Lost = DIVIDE ( [MRR Lost], [Total MRR] )
+
+Annualised MRR Lost = [MRR Lost] * 12
+
+ARPU = DIVIDE ( [Total MRR], [Total Customers] )
+
+ARPU Churned =
+CALCULATE ( AVERAGE ( vw_customer_360[monthly_charges] ), vw_customer_360[churn_flag] = 1 )
+
+ARPU Retained =
+CALCULATE ( AVERAGE ( vw_customer_360[monthly_charges] ), vw_customer_360[churn_flag] = 0 )
+
+Lifetime Revenue = SUM ( vw_customer_360[total_charges] )
+
+// ---------- Comparison / context ----------
+Overall Churn Rate % =
+CALCULATE ( [Churn Rate %], ALL ( vw_customer_360 ) )
+
+Churn vs Overall (pts) = [Churn Rate %] - [Overall Churn Rate %]
+
+% of All Churners =
+DIVIDE ( [Churned Customers], CALCULATE ( [Churned Customers], ALL ( vw_customer_360 ) ) )
+
+% of Total MRR Lost =
+DIVIDE ( [MRR Lost], CALCULATE ( [MRR Lost], ALL ( vw_customer_360 ) ) )
+
+// ---------- Retention action list ----------
+// Same rule-based risk score as SQL (0-6). 5+ = high risk.
+High Risk Active Customers =
+CALCULATE (
+    [Total Customers],
+    vw_customer_360[churn_flag] = 0,
+    vw_customer_360[risk_score] >= 5
+)
+
+MRR at Risk (Active High Risk) =
+CALCULATE (
+    [Total MRR],
+    vw_customer_360[churn_flag] = 0,
+    vw_customer_360[risk_score] >= 5
+)
+
+// ---------- What-if (illustrative scenario, NOT a finding) ----------
+// Create via: Modeling > New parameter > Numeric range
+//   Name: Churn Reduction | Min 0 | Max 0.5 | Increment 0.05 | Default 0.10
+// Power BI creates the table 'Churn Reduction' and the measure below automatically:
+//   Churn Reduction Value = SELECTEDVALUE ( 'Churn Reduction'[Churn Reduction], 0.10 )
+Scenario MRR Recovered per Month =
+[MRR Lost] * [Churn Reduction Value]
+
+Scenario MRR Recovered per Year =
+[Scenario MRR Recovered per Month] * 12
+
+// ---------- Dynamic titles ----------
+Title Churn by Segment =
+"Churn rate by segment (overall: " & FORMAT ( [Overall Churn Rate %], "0.0%" ) & ")"
